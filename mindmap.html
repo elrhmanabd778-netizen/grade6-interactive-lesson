@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الخريطة الذهنية — الأسماء الخمسة</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+body{margin:0;background:#0b0d10;color:#eee}
+.wrap{direction:ltr;padding:14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;direction:rtl}
+.bar b{font-size:18px;margin-left:auto}
+button{background:#1f242e;color:#eee;border:1px solid #39404f;border-radius:10px;padding:8px 14px;cursor:pointer;font-size:15px}
+button:hover{background:#2a303d}
+.view{overflow:auto;height:calc(100vh - 130px);background:#000;border-radius:12px;position:relative;cursor:grab}
+.stage{position:relative;transform-origin:top left;transition:transform .2s}
+svg{position:absolute;left:0;top:0}
+.nd{position:absolute;transform:translateY(-50%);direction:rtl;text-align:right;padding:9px 15px;border-radius:9px;font-size:16px;line-height:1.45;white-space:nowrap}
+.root{background:#c9c2f5;color:#191530;font-weight:700}
+.branch{background:#bcd6f7;color:#12233d}
+.sub{background:#a8d8c8;color:#0e2a21}
+.leaf{background:#9fd8c0;color:#0e2a21}
+.tog{position:absolute;transform:translate(-50%,-50%);width:23px;height:23px;border-radius:50%;background:#bcd6f7;color:#12233d;border:none;padding:0;font-size:14px;font-weight:700;cursor:pointer;z-index:3}
+.hint{direction:rtl;font-size:14px;color:#9aa3b8;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="bar"><b>الأسماء الخمسة في النحو العربي — الخريطة الذهنية</b>
+<button onclick="allN(true)">افتح الكل</button><button onclick="allN(false)">اقفل الفروع</button>
+<button onclick="zoom(.12)">تكبير +</button><button onclick="zoom(-.12)">تصغير −</button></div>
+<div class="view" id="view"><div class="stage" id="stage"></div></div>
+<div class="hint">دوس على الدايرة الصغيرة اللي فيها السهم عشان تفتح الفرع أو تقفله، واسحب بالماوس عشان تتحرك في الخريطة.</div>
+</div>
+<script>
+let uid=0;
+function N(t,k,s){return{id:uid++,t:t,k:k||null,s:!!s}}
+const data=N("الأسماء الخمسة في النحو العربي",[
+N("تعريفها ومعانيها",[N("أب: تعني الوالد"),N("أخ: تعني الشقيق"),N("حم: تعني والد الزوج أو الزوجة"),N("فو: تعني الفم"),N("ذو: تعني صاحب")]),
+N("شروط إعرابها بالحروف",[
+ N("الشروط العامة",[N("أن تكون مفردة (غير مثناة أو مجموعة)"),N("أن تكون مكبرة (غير مصغرة مثل أُبيّ)"),N("أن تكون مضافة لغير ياء المتكلم"),N("ألا تكون معرفة بأل التعريف")],1),
+ N("الشروط الخاصة",[N("ذو: أن تأتي بمعنى صاحب"),N("فو: أن تُحذف ميمها")],1)]),
+N("علامات الإعراب",[N("الرفع: الواو بدل الضمة"),N("النصب: الألف بدل الفتحة"),N("الجر: الياء بدل الكسرة")]),
+N("أمثلة على الإعراب",[N("الرفع: جاء أبوك (فاعل مرفوع بالواو)"),N("النصب: رأيت أباك (مفعول به منصوب بالألف)"),N("الجر: مررت بأخيك (اسم مجرور بالياء)"),N("ذو: صديقي ذو أدب (خبر مرفوع بالواو)"),N("فو: نطق فوك بالصدق (فاعل مرفوع بالواو)")]),
+N("الإعراب بالحركات العادية",[N("إذا لم تكن مضافة (مثل: هذا أبٌ)"),N("إذا أُضيفت لياء المتكلم (مثل: هذا أبي)"),N("إذا جاءت مصغرة (مثل: هذا أُبيٌّ)")]),
+N("لغات العرب فيها",[N("الإتمام: الإعراب بالحروف (الحالة العادية)"),N("النقص: حذف لام الكلمة والإعراب بالحركات"),N("القصر: إثبات الألف دائمًا بحركات مقدرة")])
+]);
+const closed=new Set(); let z=0.9;
+const COL=[24,380,740,1100], ROW=58, NW=320;
+function layout(){
+ let row=0; const nodes=[],edges=[];
+ function walk(n,depth,parent){
+  const visKids=(n.k&&!closed.has(n.id))?n.k:null;
+  let y;
+  if(!visKids){y=44+row*ROW;row++;}
+  else{const ys=visKids.map(c=>walk(c,depth+1,n));y=(ys[0]+ys[ys.length-1])/2;}
+  const rec={n:n,x:COL[depth],y:y,depth:depth};nodes.push(rec);
+  if(parent)edges.push({p:parent,c:rec});
+  return y;
+ }
+ walk(data,0,null);
+ return{nodes:nodes,edges:edges,h:88+row*ROW};
+}
+function render(){
+ const L=layout(),st=document.getElementById('stage');
+ st.style.width='1460px';st.style.height=L.h+'px';st.style.transform='scale('+z+')';
+ let paths='';
+ L.edges.forEach(e=>{
+  const x1=e.p.x+NW,y1=e.p.y,x2=e.c.x,y2=e.c.y,mx=(x1+x2)/2;
+  paths+='<path d="M'+x1+','+y1+' C'+mx+','+y1+' '+mx+','+y2+' '+x2+','+y2+'" fill="none" stroke="#6f9fd8" stroke-width="2"/>';
+ });
+ let html='<svg width="1460" height="'+L.h+'">'+paths+'</svg>';
+ L.nodes.forEach(r=>{
+  const cls=r.depth===0?'root':r.depth===1?'branch':r.n.s?'sub':'leaf';
+  html+='<div class="nd '+cls+'" style="left:'+r.x+'px;top:'+r.y+'px;width:'+NW+'px">'+r.n.t+'</div>';
+  if(r.n.k){
+   const isC=closed.has(r.n.id);
+   html+='<button class="tog" style="left:'+(r.x+NW+16)+'px;top:'+r.y+'px" onclick="toggle('+r.n.id+')">'+(isC?'›':'‹')+'</button>';
+  }
+ });
+ st.innerHTML=html;
+}
+function toggle(id){closed.has(id)?closed.delete(id):closed.add(id);render();}
+function allN(open){closed.clear();if(!open)data.k.forEach(c=>closed.add(c.id));render();}
+function zoom(d){z=Math.min(1.6,Math.max(.45,z+d));render();}
+const view=document.getElementById('view');
+let drag=null;
+view.addEventListener('pointerdown',e=>{if(e.target.classList.contains('tog'))return;drag={x:e.clientX,y:e.clientY,sl:view.scrollLeft,st:view.scrollTop};view.style.cursor='grabbing';});
+window.addEventListener('pointermove',e=>{if(!drag)return;view.scrollLeft=drag.sl-(e.clientX-drag.x);view.scrollTop=drag.st-(e.clientY-drag.y);});
+window.addEventListener('pointerup',()=>{drag=null;view.style.cursor='grab';});
+render();
+</script>
+</body>
+</html>
